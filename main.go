@@ -28,6 +28,7 @@ func (n *Node) Send(request Message, body map[string]any) {
 		Dest: request.Src,
 		Body: body,
 	}
+
 	data, err := json.Marshal(msg)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "marshal error: %v\n", err)
@@ -41,10 +42,24 @@ func (n *Node) Reply(request Message, body map[string]any) {
 	n.Send(request, body)
 }
 
+func (n *Node) HandleMsg(msg Message) {
+
+	body := msg.Body
+	fmt.Println(msg.Src, msg.Dest, body["type"])
+	msgType := body["type"].(string)
+	val := map[string]any{}
+
+	if msgType == "init" {
+		val["type"] = "init_ok"
+	} else if msgType == "echo" {
+		val["type"] = "echo_ok"
+		val["echo"] = body["echo"]
+	}
+	n.Reply(msg, val)
+}
 func main() {
 	scanner := bufio.NewScanner(os.Stdin)
 
-	// Need to maintain state, so I've put it outside the loop
 	var node Node
 
 	for scanner.Scan() {
@@ -56,18 +71,9 @@ func main() {
 
 		if err != nil {
 			fmt.Println("Error while parsing JSON", err)
+			continue
 		}
-		body := msg.Body
-		msgType := body["type"].(string)
-
-		fmt.Println(msg.Src, msg.Dest, msgType)
-
-		if msgType == "init" {
-			val := map[string]any{
-				"type": "init_ok",
-			}
-			node.Reply(msg, val)
-		}
+		go node.HandleMsg(msg)
 	}
 
 }
