@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sync"
 )
 
 type Message struct {
@@ -17,11 +18,14 @@ type Node struct {
 	nodeID    string
 	nodeIDs   []string
 	nextMsgId int
+	mu        sync.Mutex
 }
 
 func (n *Node) Send(request Message, body map[string]any) {
+	n.mu.Lock()
 	body["msg_id"] = n.nextMsgId
 	n.nextMsgId++
+	n.mu.Unlock()
 
 	msg := Message{
 		Src:  request.Dest,
@@ -57,6 +61,7 @@ func (n *Node) HandleMsg(msg Message) {
 	}
 	n.Reply(msg, val)
 }
+
 func main() {
 	scanner := bufio.NewScanner(os.Stdin)
 
