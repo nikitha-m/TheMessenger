@@ -1,1 +1,9 @@
 .idea
+main
+store
+animate
+*.o
+images
+scripts
+videos
+.DS_Store
